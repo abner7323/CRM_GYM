@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Pedido creado | Fuerza Norte{% endblock %}
+{% block content %}
+<section class="page-hero"><span class="eyebrow">PEDIDO #{{ pedido.pk }}</span><h1>Gracias por<br>tu <span class="accent">compra.</span></h1><p>El pedido está registrado como pendiente. La pasarela de pago se habilitará próximamente.</p></section>
+<section class="section"><h2>Resumen del pedido</h2>{% for item in pedido.items %}<article class="order-card"><span>{{ item.nombre }} × {{ item.cantidad }}</span><strong>${{ item.precio|floatformat:2 }} MXN</strong></article>{% endfor %}<h3>Total: ${{ pedido.total|floatformat:2 }} MXN</h3><p>Estado: {{ pedido.estado|title }}</p><a class="button" href="{% url 'pedidos:historial' %}">VER MI HISTORIAL</a> <a href="{% url 'tienda:catalogo' %}">Volver a la tienda →</a></section>
+{% endblock %}

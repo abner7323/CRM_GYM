@@ -1,0 +1,22 @@
+{% extends 'admin/base.html' %}
+{% block title %}Panel de gestión | Fuerza Norte{% endblock %}
+{% block content %}
+<div class="px-4 md:px-8 py-6">
+  <div class="mb-6"><h1 class="text-2xl font-semibold">Resumen del gimnasio</h1><p class="text-sm text-base-500">Revisa pedidos, ventas, inventario y mensajes.</p></div>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+    <a class="rounded-default border border-base-200 bg-white p-5 shadow-sm dark:bg-base-900 dark:border-base-800" href="/panel/core/pedido/"><span class="text-sm">📦 Pedidos pendientes</span><strong class="block text-3xl mt-2">{{ indicadores_panel.pedidos_pendientes }}</strong></a>
+    <div class="rounded-default border border-base-200 bg-white p-5 shadow-sm dark:bg-base-900 dark:border-base-800"><span class="text-sm">💰 Ventas del mes</span><strong class="block text-3xl mt-2">${{ indicadores_panel.ventas_mes|floatformat:2 }}</strong><small>MXN · pedidos pagados</small></div>
+    <a class="rounded-default border border-base-200 bg-white p-5 shadow-sm dark:bg-base-900 dark:border-base-800" href="/panel/core/producto/"><span class="text-sm">⚠️ Productos con poco stock</span><strong class="block text-3xl mt-2">{{ indicadores_panel.productos_bajos }}</strong><small>Menos de 5 unidades</small></a>
+    <a class="rounded-default border border-base-200 bg-white p-5 shadow-sm dark:bg-base-900 dark:border-base-800" href="/panel/core/contacto/"><span class="text-sm">✉️ Mensajes sin leer</span><strong class="block text-3xl mt-2">{{ indicadores_panel.mensajes_pendientes }}</strong></a>
+  </div>
+  <h2 class="text-xl font-semibold mb-3">Accesos directos</h2>
+  <div class="flex flex-wrap gap-3 mb-8">
+    <a class="button bg-primary-600 text-white px-4 py-3 rounded-default" href="/panel/core/producto/add/">＋ Agregar producto</a>
+    <a class="button bg-primary-600 text-white px-4 py-3 rounded-default" href="/panel/core/categoria/add/">＋ Nueva categoría</a>
+    <a class="button bg-primary-600 text-white px-4 py-3 rounded-default" href="/panel/core/promocion/add/">Crear promoción</a><a class="button bg-primary-600 text-white px-4 py-3 rounded-default" href="/panel/core/pedido/">Ver pedidos</a>
+    <a class="button bg-primary-600 text-white px-4 py-3 rounded-default" href="/panel/core/contacto/">✉️ Ver mensajes</a>
+  </div>
+  {% include "unfold/helpers/app_list_default.html" with show_changelinks=True %}
+</div>
+{% endblock %}
+

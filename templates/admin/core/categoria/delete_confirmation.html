@@ -1,0 +1,5 @@
+{% extends "admin/delete_confirmation.html" %}
+{% block content %}
+{% if productos_asociados %}<div class="messagelist"><div class="warning">Esta categoría tiene {{ productos_asociados }} producto(s) asociado(s). Si la eliminas, los productos conservarán su referencia y deberás asignarles otra categoría desde Productos.</div></div>{% endif %}
+{{ block.super }}
+{% endblock %}

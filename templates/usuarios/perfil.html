@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block title %}Mi cuenta | Fuerza Norte{% endblock %}{% block content %}<section class="page-hero"><span class="eyebrow">MI PERFIL</span><h1>Hola,<br><span class="accent">{{ user.username }}.</span></h1><p>{{ user.email }}</p><a class="button" href="{% url 'pedidos:historial' %}">VER HISTORIAL DE PEDIDOS ↗</a></section>{% endblock %}

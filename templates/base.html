@@ -1,0 +1,21 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Entrena con propósito en Fuerza Norte, tu gimnasio y tienda de suplementos."><title>{% block title %}Fuerza Norte | Entrenamiento y rendimiento{% endblock %}</title><link rel="stylesheet" href="{% static 'css/site.css' %}?v=4"></head><body>
+<header class="site-header">
+  <a class="brand" href="{% url 'core:inicio' %}"><span class="brand-mark">FN</span><span class="brand-name">FUERZA<span class="accent">NORTE</span></span></a>
+  <nav class="main-nav" id="main-nav" aria-label="Navegacion principal">
+    <a href="{% url 'core:nosotros' %}">Nosotros</a><a href="{% url 'core:planes' %}">Membresías</a><a href="{% url 'core:clases' %}">Clases</a><a href="{% url 'core:entrenadores' %}">Entrenadores</a><a href="{% url 'tienda:catalogo' %}">Tienda</a><a href="{% url 'core:contacto' %}">Contacto</a>
+    {% if user.is_authenticated %}<a href="{% url 'usuarios:perfil' %}">Mi cuenta</a><form class="inline-form" method="post" action="{% url 'usuarios:logout' %}">{% csrf_token %}<button class="link-button" type="submit">Salir</button></form>{% else %}<a href="{% url 'usuarios:login' %}">Ingresar</a>{% endif %}
+  </nav>
+  <div class="header-actions">
+    <a id="cart-toggle" class="nav-cart" href="{% url 'tienda:carrito' %}" aria-label="Carrito">
+      <svg class="cart-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+      <span id="cart-badge" class="cart-badge">{{ carrito_cantidad }}</span>
+    </a>
+    <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="main-nav"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<div id="cart-toast" class="cart-toast" role="status" aria-live="polite" hidden><span id="cart-toast-text">Producto agregado</span><a href="{% url 'tienda:carrito' %}">Ver carrito</a></div>
+{% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+<main>{% block content %}{% endblock %}</main><footer class="site-footer"><div><a class="brand" href="{% url 'core:inicio' %}"><span class="brand-mark">FN</span><span>FUERZA<span class="accent">NORTE</span></span></a><p>Entrena fuerte. Vive mejor.</p></div><div><strong>HORARIOS</strong><p>Lunes a viernes · 5:30–22:00<br>Sábado · 7:00–16:00</p></div><div><strong>ENCUÉNTRANOS</strong><p>Av. de la Fuerza 180, Ciudad de México<br>hola@fuerzanorte.mx</p></div><small>© 2026 Fuerza Norte Fitness</small></footer><script src="{% static 'js/site.js' %}?v=3"></script></body></html>
+
+

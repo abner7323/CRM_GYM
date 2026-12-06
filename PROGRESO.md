@@ -1,0 +1,77 @@
+# Progreso del proyecto Fuerza Norte
+
+Última actualización: 23 de noviembre de 2026.
+
+## Estado actual
+
+- **Configuración y conexión — completada.** `requirements.txt` se generó con `pip freeze` dentro de `C:\NOSQL\venv`. `pip check` no reportó dependencias rotas; `manage.py check` no reportó errores y el ping a MongoDB respondió `1.0`. URI en `.env`, nombre de base `gimnasio`. Migraciones internas aplicadas y verificadas.
+- **Modelos y admin — completados.** Los siete modelos de las colecciones existentes están en `core/models.py`, apuntan a los nombres de colección y heredan `managed = False`; pedidos usa modelos embebidos. Los siete están registrados en `core/admin.py`. Se añadieron validadores/choices Python para importes y cantidades no negativos, límites de clases, formato `HH:MM`, días y estados admitidos. Los archivos `models.py` y `admin.py` de otras apps siguen como esqueletos; los modelos de dominio se centralizan en `core`.
+- **Páginas del gimnasio — completadas y verificadas.** Inicio, Nosotros, Planes, Clases, Entrenadores y Contacto tienen URL, vista y template. El contacto guarda en `contactos`. Todas respondieron `HTTP 200` en `runserver`; también dieron `200` tienda, registro y login. Checkout respondió `302` esperado con carrito vacío.
+- **Tienda, carrito y checkout — completados y verificados (pago pendiente).** Hay catálogo con búsqueda/filtros/orden, detalle con relacionados, carrito de sesión y checkout con reserva atómica de stock y pedido pendiente. Se endurecieron cantidades inválidas, cestas mal formadas, productos agotados y redirecciones `next`; también se valida el formato de ObjectId en la ruta de pago. GET a detalle/carrito dio `200`; ID de pedido inválido redirigió con `302`. La pasarela de pago sigue pendiente por diseño.
+- **Usuarios e historial — completados y verificados.** Registro, login, logout, perfil e historial usan la autenticación de Django. Login, perfil, historial, admin y logout se verificaron con el cliente de Django. El destino `next` externo se rechaza. Se creó el superusuario local `admin_prueba_fn`; sus credenciales se entregan en el cierre, no se guardan en este archivo.
+- **Diseño y estáticos — implementados.** `templates/base.html` y las páginas extienden la base; CSS, JS e imágenes están en `static/`. El diseño incluye reglas responsive.
+- **Documentación/arranque final - completados.** `README.md` explica el uso en Windows y PowerShell. `requirements.txt` proviene del `venv`. `migrate` está aplicado y `showmigrations` marca como aplicadas `admin`, `auth`, `contenttypes`, `core` y `sessions`. El superusuario local se creó y autenticó correctamente. `runserver` está activo en `http://127.0.0.1:8000/`; portada, login del admin, tienda y login respondieron `HTTP 200`.
+
+## Evidencia de auditoría
+
+- `venv` y los archivos fuente Django existen; el inventario excluyó `venv`, `node_modules` y la carpeta de plantillas originales (`plantillas/`).
+- `venv/Scripts/python.exe scripts/verificar_conexion.py`: conectado a `django_mongodb_backend`, base `gimnasio`; ping `1.0`.
+- `venv/Scripts/python.exe manage.py check`: sin errores.
+- `venv/Scripts/python.exe manage.py runserver 127.0.0.1:8017 --noreload` y petición a `/`: `HTTP 200`.
+- No se ejecutó `scripts/crear_bd_gimnasio.js`; no se recrearon ni modificaron colecciones.
+- Antes de migrar, MongoDB ya tenía colecciones internas vacías (`auth_permission`, grupos y tablas intermedias) sin registrar todas sus migraciones; sus índices de relaciones usaban filtros de `int`. Se reutilizaron las colecciones y se añadieron índices compatibles con `ObjectId` bajo nombres alternos; no se borraron colecciones, índices ni documentos. `django_migrations` registra todas las migraciones aplicadas.
+- Después de añadir `core/migrations/0001_initial.py`, todos sus modelos siguen declarados con `managed = False`; la migración se registró sin crear las colecciones de negocio.
+- `Client` autenticó al superusuario: login `302` hacia `/cuenta/perfil/`, perfil/historial/admin `200` y logout `302`.
+- No se usó ni configuró Git.
+
+## Etapas ejecutadas y cierre
+
+- **Etapa 1, configuración/conexión:** completada; dependencias, `pip check` y conexión verificados.
+- **Etapa 2, modelos/admin:** completada; esquema de colecciones cotejado y validadores añadidos.
+- **Etapa 3, gimnasio:** completada; rutas principales responden correctamente.
+- **Etapa 4, tienda/checkout:** completada; cantidades, stock y rutas de pedido revisados.
+- **Etapa 5, usuarios/historial:** completada; login, perfil, historial, admin y logout comprobados.
+- **Cierre:** migraciones internas aplicadas, superusuario creado, `README.md` escrito y servidor activo en el puerto documentado.
+
+## Bloqueo de flujo
+
+Plan aprobado y ejecutado. Etapas 1 a 5 terminadas; documentación y migraciones internas completadas. `runserver` está activo en el puerto 8000. La pasarela de pago y la carga de imágenes reales permanecen como mejoras futuras.
+
+## Seguimiento de tareas posteriores (24 de noviembre de 2026)
+
+- **Tarea 1, checkout de pedidos — completada.** Reproducción real con una cuenta recién creada: MongoDB rechazó el pedido con `BulkWriteError` código 121 porque `items[0].cantidad` se serializaba como BSON `long` (`IntegerField` del backend) y el validador exige BSON `int`. Se cambió el campo embebido a `SmallIntegerField`, que se serializa como `int`; el pedido real posterior se guardó y quedó asociado al usuario. La reproducción fallida revirtió la reserva de inventario y conservó el carrito; la compra exitosa descontó una unidad y vació el carrito. Validación adicional: `producto_id` y `usuario_id` son `ObjectId`, los importes son `Decimal128` (BSON number) y `fecha` se almacena como BSON date y vuelve como fecha consciente de zona horaria UTC. El checkout y la página del pedido requieren autenticación. La confirmación muestra los artículos e importe, y el pedido aparece en historial. Los fallos internos ahora generan traceback en el log y un mensaje claro al usuario.
+- **Pruebas de tarea 1:** `manage.py check` limpio; `manage.py test pedidos` pasó 2 pruebas (checkout exitoso para usuario registrado y fallo con carrito conservado/reserva revertida). Se usó y destruyó la base temporal `test_gimnasio`; las colecciones de negocio reales no se recrearon ni vaciaron.
+- **Prueba manual tarea 1:** registra/inicia sesión, agrega una unidad con stock, completa nombre/correo/dirección en `/pedidos/checkout/`, confirma el resumen y revisa `/pedidos/historial/`. Para verificar recuperación, provoca temporalmente una falla de guardado y comprueba que el carrito siga poblado y que stock se restaure.
+- **Tareas 2, 3 y 4:** pendientes; se abordarán en orden, cada una por separado.
+- **Tarea 2, carrito sin redirección — completada.** Agregar producto usa fetch/AJAX y conserva envío POST tradicional con regreso seguro a la página de origen. El encabezado muestra el total de unidades en todas las páginas, con animación; toast con acceso al carrito; mini carrito desplegable con artículos, cantidades, subtotal y accesos a carrito/checkout. Se añadió endpoint JSON para resumen y context processor global. La validación impide exceder stock y devuelve aviso claro sin alterar la cesta. `manage.py check` limpio y suite completa pasó 4 pruebas (incluidas 2 de AJAX/stock). Las vistas de inicio, catálogo y detalle respondieron HTTP 200 con la insignia; prueba real del endpoint devolvió resumen JSON correcto sin modificar inventario.
+- **Prueba manual tarea 2:** en catálogo agrega un producto y comprueba que no cambia la página, aparece el toast y aumenta la insignia; abre el icono y verifica cantidad/subtotal, usa "Ver carrito" y cambia cantidades. En el detalle prueba agregar más unidades que stock; debe mostrar aviso y conservar el carrito. Para verificar respaldo, desactiva JavaScript y agrega un producto: el formulario debe volver a la misma página.
+- **Tarea 3, panel administrativo — estructura completada.** Se verificó Unfold 0.110.1 sobre Django 6.1.3 y el backend MongoDB: Unfold integra el Django Admin nativo, y MongoDB documenta su CRUD. Se eligió Unfold, instalado dentro de `venv`, para mantener ORM/permisos nativos y dejar `/admin/` como respaldo. `/panel/` está protegido por acceso staff, en español, con dashboard de pedidos pendientes, ventas del mes, inventario bajo y mensajes sin leer; enlaces grandes, búsqueda, filtros, paginación, mensajes de Django y confirmaciones de borrado. Se añadió `leido` opcional al modelo de contacto y al validador futuro del script; no se alteró el validador en Mongo ni se ejecutó el script. Las secciones Promociones se incorporarán con su modelo en la tarea 4. `manage.py check` limpio; suite completa pasó 6 pruebas y panel/admin/modelos dieron HTTP 200 con superusuario.
+- **Prueba manual tarea 3:** abre `/panel/` sin sesión (debe pedir acceso), luego con una cuenta staff (debe mostrar dashboard). Prueba la búsqueda/filtros de Productos y Mensajes, abre un registro para editarlo y verifica la confirmación antes de borrar. `/admin/` continúa como acceso técnico.
+
+- **Tarea 3, secciones del panel ? cierre integrado:** la secci?n Promociones ya est? conectada al modelo nuevo de la tarea 4; ahora el panel ofrece Productos, Categor?as, Promociones, Pedidos, Planes, Clases, Entrenadores y Mensajes de contacto.
+- **Tarea 4, categor?as, im?genes, precios y promociones ? completada.** Categor?as tienen slug autom?tico, imagen opcional, control de visibilidad y aviso previo al borrado cuando conservan productos. Productos tienen alta/edici?n con selector de categor?a, imagen principal y galer?a m?ltiple; validaci?n de extensi?n/formato, m?ximo 5 MB por archivo, vista previa/arrastrar y redimensionado Pillow a 1600 px. Precio y stock se editan directamente en la lista. Se a?adi? la colecci?n `promociones` con `$jsonSchema` para IDs `ObjectId`, importes num?ricos, fechas y booleanos. Se extendieron de forma compatible los validadores existentes para las nuevas propiedades opcionales. La activaci?n consulta inicio/fin y el interruptor manual; se aplica el mejor precio vigente en cat?logo, detalle, carrito, resumen JSON y checkout, y se guarda el precio cobrado en cada art?culo del pedido. `scripts/crear_bd_gimnasio.js` refleja los cambios y NO se ejecut?.
+- **Verificaci?n final:** `manage.py check` limpio; `manage.py test` pas? 12 pruebas; migraci?n `core.0002_categorias_galeria_promociones` aplicada (solo estado de modelos no gestionados); panel/dashboard, listas/formularios y tienda respondieron HTTP 200; servidor existente sigue respondiendo `/`, `/tienda/` y `/panel/` en el puerto 8000. `requirements.txt` se regener? con `pip freeze` desde el `venv`. Las ocho colecciones de negocio esperadas existen, incluida `promociones`; sus validadores se verificaron. No se borr? ni recre? ninguna colecci?n existente.
+- **Prueba manual tarea 4:** en `/panel/` crea una categor?a con imagen, esc?ndela y comprueba que ya no aparezca en filtros; prueba el aviso de borrado en una categor?a con productos. Crea/edita un producto, carga portada y varias im?genes, revisa la vista previa y confirma que se guardan bajo `media/`; cambia precio y stock desde la lista. Crea una promoci?n por producto y otra por categor?a con fechas de vigencia, revisa precio tachado/descuento en `/tienda/`, carrito y checkout; pausa una y comprueba que vuelve el precio normal. Finaliza un pedido y verifica el precio unitario guardado.
+
+## Cierre de las cuatro tareas
+
+Tareas 1 a 4 completadas y documentadas. Pendiente integrar Mercado Pago y agregar las im?genes de ejemplo reales. La reproducci?n inicial dej? una cuenta de prueba persistente sin pedido; la reproducci?n exitosa posterior dej? un pedido asociado y descont? una unidad de inventario, conforme a la autorizaci?n para reproducir checkout. La prueba de carrito posterior solo us? sesi?n y no cambi? existencias.
+- **?ltima validaci?n posterior al ajuste del esquema de promociones:** `manage.py check` sin errores, `manage.py test` 12/12, `pip check` sin dependencias rotas. El servidor activo devolvi? HTTP 200 en `/`, `/tienda/`, `/panel/` y `/panel/core/promocion/`. El validador acepta `null` para las alternativas no elegidas y exige exactamente un objetivo y un mecanismo de descuento.
+
+## Correcci?n de navegaci?n del carrito (24 de noviembre de 2026)
+
+- **Causa reproducida:** el control principal `#cart-toggle` era un `<button>` sin `href`. Su JavaScript abr?a el mini-carrito, por lo que nunca navegaba al carrito completo; si JavaScript no cargaba, el control no hac?a nada. No hab?a `href="#"`, los enlaces del mini-carrito resolv?an correctamente a `/tienda/carrito/` y `/pedidos/checkout/`, el JavaScript pas? revisi?n de sintaxis y la vista del carrito respondi? HTTP 200. No se proporcion? un error de consola concreto. No se encontr? un overlay que cubriera el control; en m?vil el desplegable usa flujo est?tico dentro del men?.
+- **Correcci?n:** el ?cono ahora es un enlace real al carrito. Con JavaScript abre el mini-carrito y carga su resumen; si falla esa carga, navega al `href`. Sin JavaScript, el enlace lleva directamente al carrito. Se conservaron los enlaces nativos "Ver carrito" e "Ir a pagar".
+- **Pruebas a?adidas:** p?gina carrito HTTP 200; destino de los enlaces del encabezado/mini-carrito; actualizaci?n y eliminaci?n de art?culos; checkout de usuario reci?n registrado con pedido guardado en la base de pruebas, confirmaci?n e historial. Suite completa: 15 pruebas aprobadas; `manage.py check` y `node --check static/js/site.js` limpios. Las pruebas de escritura se ejecutaron sobre `test_gimnasio`; no se modificaron colecciones ni pedidos reales.
+- **Prueba manual:** en escritorio y m?vil toca/clic en el ?cono: debe abrir el mini-carrito. "Ver carrito" debe abrir `/tienda/carrito/` y "Ir a pagar" `/pedidos/checkout/`. Desactiva JavaScript y pulsa el ?cono: debe abrir el carrito completo. Despu?s agrega un producto, cambia cantidad, qu?talo, completa checkout con una cuenta reci?n registrada y verifica confirmaci?n e historial.
+
+
+## Im?genes reales del proyecto (1 de diciembre de 2026)
+
+- Se incorporaron 17 im?genes del archivo proporcionado: cinco de instalaciones y doce de productos. Se renombraron sin espacios, se corrigi? la orientaci?n EXIF, se limitaron sus dimensiones y se comprimieron en JPEG para web; el conjunto ocupa aproximadamente 2 MB.
+- Las instalaciones ahora ilustran el hero de Inicio, sus tarjetas de actividad, la secci?n de presentaci?n y la galer?a de Nosotros.
+- Las im?genes de suplementos se asignan por slug en Inicio, cat?logo, detalle y productos relacionados cuando el producto a?n no tiene imagen propia. Las im?genes subidas desde el panel conservan prioridad. La asignaci?n se resuelve en las vistas y no modifica documentos de MongoDB.
+
+## Ajuste visual posterior al cierre (3 de diciembre de 2026)
+
+- **Imágenes de tienda y Nosotros — completado.** Los documentos de productos guardan rutas heredadas que no existen en `media/`; las vistas ahora detectan si el archivo cargado está disponible y usan la imagen estática correspondiente al slug como respaldo. Se corrigió la galería de Nosotros para mostrar las cuatro imágenes locales de instalaciones con etiquetas accesibles. `STATIC_URL` y `MEDIA_URL` ahora son rutas absolutas desde la raíz para funcionar también en páginas anidadas. `manage.py check` terminó sin errores. No se modificaron colecciones ni documentos de MongoDB.
